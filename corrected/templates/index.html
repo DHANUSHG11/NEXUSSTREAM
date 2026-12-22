@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101426">
+    <title>NEXUSTREAM - Home</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/search.css') }}">
+</head>
+<body>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container" role="status" aria-live="polite">
+                {% for category_name, message in messages %}
+                    <div class="flash-message {{ category_name }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <header>
+        <div class="logo"><a href="{{ url_for('home') }}">NEXUSTREAM</a></div>
+        <nav class="nav-menu" aria-label="Main navigation">
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('upload') }}">Upload Videos</a>
+                <div class="profile-container">
+                    <button class="profile-button" type="button" aria-label="Account menu for {{ current_user.username }}">
+                        <img
+                            {% if current_user.profile_photo %}
+                                src="{{ url_for('media_profile', filename=current_user.profile_photo) }}"
+                            {% else %}
+                                src="{{ url_for('static', filename='profile_photos/default-avatar.svg') }}"
+                            {% endif %}
+                            alt="Profile picture" class="profile-icon">
+                        <span>{{ current_user.username }}</span>
+                    </button>
+                    <div class="profile-dropdown">
+                        <span class="profile-welcome">Hello, {{ current_user.username }}</span>
+                        <a href="{{ url_for('my_videos') }}">Your Videos</a>
+                        <a href="{{ url_for('profile') }}">Edit Profile</a>
+                        <a href="{{ url_for('logout') }}" class="signout-link">Sign Out</a>
+                    </div>
+                </div>
+            {% else %}
+                <a href="{{ url_for('login') }}">Login</a>
+                <a href="{{ url_for('register') }}" class="nav-register">Register</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="home-page">
+        <section class="home-heading">
+            <p class="eyebrow">YOUR VIDEO DISCOVERY SPACE</p>
+            <h1>Discover your next <span>favorite video.</span></h1>
+            <p>Search videos by title, category, or description.</p>
+        </section>
+
+        <section class="discovery-panel" aria-label="Search and filter videos">
+            <form action="{{ url_for('home') }}" method="get" class="search-form" role="search">
+                {% if category %}
+                    <input type="hidden" name="category" value="{{ category }}">
+                {% endif %}
+                <label class="visually-hidden" for="video-search">Search videos</label>
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <input
+                    id="video-search"
+                    type="search"
+                    name="search"
+                    maxlength="100"
+                    placeholder="Search titles, categories, descriptions..."
+                    value="{{ search or '' }}"
+                    autocomplete="off">
+                <button type="submit" class="search-button">
+                    <span aria-hidden="true">⌕</span> Search
+                </button>
+                {% if search %}
+                    <a class="clear-search" href="{{ url_for('home', category=category) if category else url_for('home') }}">Clear</a>
+                {% endif %}
+            </form>
+
+            <div class="category-heading">
+                <h2>Browse categories</h2>
+                {% if category %}<span class="active-filter">Filtered: {{ category }}</span>{% endif %}
+            </div>
+            <nav class="category-filters" aria-label="Filter by category">
+                <a class="{% if not category %}active{% endif %}" href="{{ url_for('home', search=search) if search else url_for('home') }}">All videos</a>
+                {% for category_name in ['Gaming', 'Music', 'Education', 'Vlogs', 'Technology', 'Cooking', 'Sports', 'News', 'Comedy', 'Fitness', 'Entertainment'] %}
+                    <a class="{% if category == category_name %}active{% endif %}"
+                       href="{{ url_for('home', category=category_name, search=search) if search else url_for('home', category=category_name) }}">{{ category_name }}</a>
+                {% endfor %}
+            </nav>
+        </section>
+
+        <section class="results-section" aria-live="polite">
+            <div class="results-heading">
+                <h2>
+                    {% if search %}Search results{% elif category %}{{ category }} videos{% else %}Recommended videos{% endif %}
+                </h2>
+                <span class="results-count">{{ videos|length }} {{ 'video' if videos|length == 1 else 'videos' }}</span>
+            </div>
+
+            <div class="video-grid">
+                {% if videos %}
+                    {% for v in videos %}
+                        <article class="video-card">
+                            <a href="{{ url_for('watch', video_id=v.id) }}" class="video-card-link">
+                                <div class="video-thumbnail">
+                                    <video preload="metadata" muted playsinline aria-label="Preview of {{ v.title }}">
+                                        <source src="{{ url_for('media_video', filename=v.file_path) }}" type="video/mp4">
+                                    </video>
+                                    <span class="play-overlay" aria-hidden="true">▶</span>
+                                </div>
+                                <div class="video-card-content">
+                                    <span class="video-category">{{ v.categories }}</span>
+                                    <h3>{{ v.title }}</h3>
+                                    <p class="video-uploader">Uploaded by <strong>{{ v.uploader.username }}</strong></p>
+                                    {% if v.description %}<p class="video-description">{{ v.description }}</p>{% endif %}
+                                    <p class="video-date">Uploaded {{ v.upload_date.strftime('%B %d, %Y') }}</p>
+                                </div>
+                            </a>
+                        </article>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-state-icon" aria-hidden="true">⌕</div>
+                        {% if search %}
+                            <h2>No videos matched “{{ search }}”</h2>
+                            <p>Try another title, category, or keyword from a video's description.</p>
+                            <a class="primary-button" href="{{ url_for('home', category=category) if category else url_for('home') }}">Show all videos</a>
+                        {% elif category %}
+                            <h2>No videos in {{ category }} yet</h2>
+                            <p>Choose another category or view all available videos.</p>
+                            <a class="primary-button" href="{{ url_for('home') }}">View all videos</a>
+                        {% else %}
+                            <h2>No videos available yet</h2>
+                            {% if current_user.is_authenticated %}
+                                <p>Upload your first video to populate the home feed.</p>
+                                <a class="primary-button" href="{{ url_for('upload') }}">Upload a video</a>
+                            {% else %}
+                                <p>Sign in or create an account to upload and share videos.</p>
+                                <a class="primary-button" href="{{ url_for('login') }}">Log in</a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,141 @@
+/* NEXUSTREAM homepage search and discovery styling */
+:root {
+    --nx-bg: #0b1020;
+    --nx-panel: #121a2d;
+    --nx-border: rgba(148, 163, 184, .20);
+    --nx-muted: #aab6cc;
+    --nx-cyan: #45d6e8;
+    --nx-purple: #8b7cff;
+}
+
+body {
+    background: radial-gradient(ellipse at 15% 0%, rgba(69,214,232,.09), transparent 35%),
+                radial-gradient(ellipse at 90% 5%, rgba(139,124,255,.12), transparent 30%),
+                var(--nx-bg);
+}
+header {
+    background: rgba(12,18,34,.94);
+    border-bottom-color: var(--nx-border);
+    backdrop-filter: blur(16px);
+}
+.logo a {
+    background: linear-gradient(100deg, #fff 15%, var(--nx-cyan) 65%, #a99cff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.nav-register {
+    padding: 9px 15px;
+    border-radius: 9px;
+    background: linear-gradient(110deg, #277cba, #6257cf);
+    color: #fff !important;
+}
+.home-page { padding-bottom: 55px; }
+.home-heading { max-width: 1240px; padding: 54px 30px 26px; }
+.home-heading .eyebrow {
+    margin: 0 0 12px; color: var(--nx-cyan); font-size: 12px;
+    font-weight: 800; letter-spacing: 2.4px;
+}
+.home-heading h1 {
+    max-width: 800px; font-size: clamp(30px, 4vw, 48px);
+    line-height: 1.12; letter-spacing: -1.1px;
+}
+.home-heading h1 span {
+    background: linear-gradient(100deg, var(--nx-cyan), #a99cff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.home-heading > p:last-child { color: var(--nx-muted); line-height: 1.6; }
+.discovery-panel {
+    max-width: 1180px; margin: 0 auto; padding: 24px;
+    border: 1px solid var(--nx-border); border-radius: 20px;
+    background: linear-gradient(145deg, rgba(23,34,57,.97), rgba(16,24,42,.97));
+    box-shadow: 0 18px 50px rgba(0,0,0,.22);
+}
+.search-form {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    margin: 0 0 25px; padding: 8px; border: 1px solid rgba(69,214,232,.25);
+    border-radius: 14px; background: #0c1425;
+}
+.search-icon { padding-left: 10px; color: var(--nx-cyan); font-size: 29px; line-height: 1; }
+.search-form input[type="search"] {
+    flex: 1 1 auto; min-width: 0; margin: 0; padding: 13px 5px;
+    border: 0; outline: 0; background: transparent; color: #f5f7ff;
+    font: inherit; box-shadow: none;
+}
+.search-form input[type="search"]::placeholder { color: #8492ad; }
+.search-form:focus-within {
+    border-color: var(--nx-cyan); box-shadow: 0 0 0 3px rgba(69,214,232,.12);
+}
+.search-button {
+    display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
+    gap: 7px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 10px;
+    background: linear-gradient(110deg, #168ca9, #5e5acb); color: #fff;
+    font: inherit; font-weight: 750; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(42,130,190,.22); transition: transform .18s, filter .18s;
+}
+.search-button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.search-button:focus-visible, .clear-search:focus-visible,
+.category-filters a:focus-visible, .primary-button:focus-visible {
+    outline: 3px solid var(--nx-cyan); outline-offset: 3px;
+}
+.clear-search { padding: 0 10px; color: #c6d0e4; font-size: 14px; text-decoration: none; }
+.clear-search:hover { color: var(--nx-cyan); }
+.category-heading, .results-heading {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.category-heading h2, .results-heading h2 { margin: 0; color: #f5f7ff; font-size: 18px; }
+.active-filter { color: var(--nx-cyan); font-size: 13px; }
+.category-filters { max-width: none; padding: 15px 0 0; gap: 9px; }
+.category-filters a {
+    padding: 9px 14px; border-color: var(--nx-border); background: #172139; color: #dce5f8;
+}
+.category-filters a:hover, .category-filters a.active {
+    border-color: rgba(69,214,232,.7);
+    background: linear-gradient(110deg, rgba(22,140,169,.28), rgba(94,90,203,.28)); color: #fff;
+}
+.results-section { max-width: 1280px; margin: 0 auto; }
+.results-heading { padding: 34px 30px 0; }
+.results-heading h2 { font-size: 23px; }
+.results-count { color: var(--nx-muted); font-size: 14px; }
+.video-grid { padding-top: 22px; }
+.video-card {
+    border-color: var(--nx-border);
+    background: linear-gradient(155deg, #172139, #11192b);
+    box-shadow: 0 10px 28px rgba(0,0,0,.2);
+}
+.video-card:hover { border-color: rgba(69,214,232,.45); box-shadow: 0 16px 34px rgba(0,0,0,.32); }
+.video-thumbnail { position: relative; background: #080d18; }
+.play-overlay {
+    position: absolute; right: 13px; bottom: 13px; display: grid; width: 38px; height: 38px;
+    place-items: center; border: 1px solid rgba(255,255,255,.35); border-radius: 50%;
+    background: rgba(12,20,37,.82); color: #fff; opacity: 0; transform: scale(.9);
+    transition: opacity .2s, transform .2s;
+}
+.video-card:hover .play-overlay, .video-card:focus-within .play-overlay { opacity: 1; transform: scale(1); }
+.video-card h3 { margin-top: 12px; line-height: 1.4; }
+.video-card .video-category {
+    margin-bottom: 2px; border: 1px solid rgba(69,214,232,.25);
+    background: rgba(69,214,232,.09); color: #8ceaf2;
+}
+.video-card .video-description {
+    display: -webkit-box; overflow: hidden; color: #b8c3d8; line-height: 1.5;
+    -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.empty-state { border-color: var(--nx-border); background: linear-gradient(145deg, #172139, #11192b); }
+.empty-state-icon { margin-bottom: 8px; color: var(--nx-cyan); font-size: 48px; line-height: 1; }
+.visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+@media (max-width: 760px) {
+    .home-heading { padding: 38px 20px 20px; }
+    .discovery-panel { margin: 0 15px; padding: 15px; border-radius: 15px; }
+    .search-form { flex-wrap: wrap; gap: 7px; }
+    .search-form input[type="search"] { flex-basis: calc(100% - 65px); }
+    .search-button { flex: 1 0 100%; min-height: 44px; }
+    .clear-search { padding: 10px; }
+    .category-heading, .results-heading { align-items: flex-start; }
+    .results-heading { padding: 28px 20px 0; }
+    .results-heading h2 { font-size: 20px; }
+    .video-grid { padding: 20px; }
+}
