@@ -21,9 +21,16 @@ app.config['MEDIA_ROOT'] = os.environ.get('MEDIA_ROOT', os.path.join(app.root_pa
 app.config['UPLOAD_FOLDER'] = os.path.join(app.config['MEDIA_ROOT'], 'videos')
 app.config['PROFILE_PHOTO_FOLDER'] = os.path.join(app.config['MEDIA_ROOT'], 'profile_photos')
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'nexus_stream_dev_key_change_in_production')
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get(
-    'DATABASE_URL',
-    'sqlite:///' + os.path.join(app.instance_path, 'nexus.db')
+from dotenv import load_dotenv
+load_dotenv()
+
+database_url = os.environ.get('DATABASE_URL')
+
+if database_url and database_url.startswith('postgres://'):
+    database_url = database_url.replace('postgres://', 'postgresql://', 1)
+
+app.config['SQLALCHEMY_DATABASE_URI'] = (
+    database_url or 'sqlite:///' + os.path.join(app.instance_path, 'nexus.db')
 )
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['MAX_CONTENT_LENGTH'] = 1024 * 1024 * 1024  # 1 GB per request
@@ -501,3 +508,4 @@ with app.app_context():
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port, debug=True)
+    
