@@ -1,6 +1,5 @@
 import os
 import secrets
-from datetime import datetime, timedelta
 
 from flask import Flask, render_template, request, redirect, url_for, flash, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
@@ -14,6 +13,9 @@ from flask_login import (
     login_required,
     current_user
 )
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 
@@ -21,11 +23,8 @@ app.config['MEDIA_ROOT'] = os.environ.get('MEDIA_ROOT', os.path.join(app.root_pa
 app.config['UPLOAD_FOLDER'] = os.path.join(app.config['MEDIA_ROOT'], 'videos')
 app.config['PROFILE_PHOTO_FOLDER'] = os.path.join(app.config['MEDIA_ROOT'], 'profile_photos')
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'nexus_stream_dev_key_change_in_production')
-from dotenv import load_dotenv
-load_dotenv()
 
 database_url = os.environ.get('DATABASE_URL')
-
 if database_url and database_url.startswith('postgres://'):
     database_url = database_url.replace('postgres://', 'postgresql://', 1)
 
@@ -189,8 +188,6 @@ def forgot_password():
             flash('Invalid username or recovery code.', 'error')
             return redirect(url_for('forgot_password'))
 
-        # Recovery codes are normalized so copied codes still work even if
-        # the user accidentally adds spaces or uses lowercase letters.
         recovery_code = ''.join(recovery_code.split()).upper()
 
         if not check_password_hash(user.recovery_code_hash, recovery_code):
@@ -202,7 +199,6 @@ def forgot_password():
             return redirect(url_for('forgot_password'))
 
         user.password_hash = generate_password_hash(new_password)
-        # Make the recovery code truly one-time-use.
         user.recovery_code_hash = None
         db.session.commit()
 
@@ -217,16 +213,11 @@ def forgot_password():
 def profile():
     if request.method == 'POST':
         new_username = request.form.get('username', '').strip()
-
         current_password = request.form.get('current_password', '')
         recovery_code = request.form.get('recovery_code', '').strip()
-
         new_password = request.form.get('new_password', '')
         photo = request.files.get('profile_photo')
 
-        # -----------------------------------------
-        # BASIC USERNAME VALIDATION
-        # -----------------------------------------
         if len(new_username) < 3:
             flash('Username must be at least 3 characters.', 'error')
             return redirect(url_for('profile'))
@@ -234,114 +225,56 @@ def profile():
         changing_username = new_username != current_user.username
         changing_password = bool(new_password)
 
-        # -----------------------------------------
-        # PASSWORD / USERNAME CHANGE
-        # -----------------------------------------
         if changing_username or changing_password:
-
-            # Check whether the user supplied a current password
             current_password_valid = False
-
             if current_password:
                 current_password_valid = check_password_hash(
                     current_user.password_hash,
                     current_password
                 )
 
-            # Check whether the user supplied the recovery code
             recovery_code_valid = False
-
             if recovery_code and current_user.recovery_code_hash:
                 normalized_code = ''.join(recovery_code.split()).upper()
-
                 recovery_code_valid = check_password_hash(
                     current_user.recovery_code_hash,
                     normalized_code
                 )
 
-            # User must provide either:
-            # 1. correct current password
-            # OR
-            # 2. correct recovery code
             if not current_password_valid and not recovery_code_valid:
-                flash(
-                    'Enter your current password OR your recovery code.',
-                    'error'
-                )
+                flash('Enter your current password OR your recovery code.', 'error')
                 return redirect(url_for('profile'))
 
-            # -----------------------------------------
-            # CHANGE USERNAME
-            # -----------------------------------------
             if changing_username:
-                existing_user = User.query.filter_by(
-                    username=new_username
-                ).first()
-
+                existing_user = User.query.filter_by(username=new_username).first()
                 if existing_user and existing_user.id != current_user.id:
                     flash('That username is already taken.', 'error')
                     return redirect(url_for('profile'))
-
                 current_user.username = new_username
 
-            # -----------------------------------------
-            # CHANGE PASSWORD
-            # -----------------------------------------
             if changing_password:
-
                 if len(new_password) < 6:
-                    flash(
-                        'New password must be at least 6 characters.',
-                        'error'
-                    )
+                    flash('New password must be at least 6 characters.', 'error')
                     return redirect(url_for('profile'))
 
-                current_user.password_hash = generate_password_hash(
-                    new_password
-                )
-
-                # If recovery code was used, make it one-time-use.
+                current_user.password_hash = generate_password_hash(new_password)
                 if recovery_code_valid:
                     current_user.recovery_code_hash = None
 
-        # -----------------------------------------
-        # PROFILE PHOTO
-        # -----------------------------------------
         if photo and photo.filename:
-
             if not allowed_image(photo.filename):
-                flash(
-                    'Profile photo must be JPG, JPEG, PNG, or WEBP.',
-                    'error'
-                )
+                flash('Profile photo must be JPG, JPEG, PNG, or WEBP.', 'error')
                 return redirect(url_for('profile'))
 
             filename = secure_filename(photo.filename)
-
             extension = filename.rsplit('.', 1)[1].lower()
+            unique_name = f'user_{current_user.id}_{secrets.token_hex(8)}.{extension}'
 
-            unique_name = (
-                f'user_{current_user.id}_'
-                f'{secrets.token_hex(8)}.'
-                f'{extension}'
-            )
-
-            photo.save(
-                os.path.join(
-                    app.config['PROFILE_PHOTO_FOLDER'],
-                    unique_name
-                )
-            )
-
+            photo.save(os.path.join(app.config['PROFILE_PHOTO_FOLDER'], unique_name))
             current_user.profile_photo = unique_name
 
-        # -----------------------------------------
-        # SAVE EVERYTHING
-        # -----------------------------------------
         db.session.commit()
-
         flash('Profile updated successfully.', 'success')
-
         return redirect(url_for('profile'))
 
     return render_template('profile.html')
@@ -352,7 +285,6 @@ def profile():
 def delete_video(video_id):
     selected_video = video.query.get_or_404(video_id)
 
-    # Only the user who uploaded the video is allowed to delete it.
     if selected_video.user_id != current_user.id:
         flash('You can only delete videos that you uploaded.', 'error')
         return redirect(url_for('my_videos'))
@@ -386,10 +318,9 @@ def my_videos():
 # ==========================================
 # HOME & WATCH
 # ==========================================
+
 @app.route('/')
 def home():
-    # Read and normalize the optional search and category filters.
-    # Limiting the search length avoids unnecessarily large query strings.
     category = request.args.get('category', '').strip()
     search = request.args.get('search', '').strip()[:100]
 
@@ -508,4 +439,3 @@ with app.app_context():
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port, debug=True)
-    
